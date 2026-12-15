@@ -404,13 +404,6 @@ If the previous run crashed, the next launch shows the stack trace instead of th
 | Min Android | 5.0 (API 21) |
 | Target SDK | 29 |
 
-## Credits
-
-| | |
-| --- | --- |
-| **Fourcrul** | Concept, scheme, prompts |
-| **Claude AI** | Coding |
-
 <br>
 
 <div align="center">
