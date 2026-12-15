@@ -9,7 +9,7 @@ No storage permission. No root required. Add a script, tap **RUN**, done.
 
 <br>
 
-<a href="Release/pratama-parcher.apk"><img src="https://img.shields.io/badge/DOWNLOAD-APK-2ea44f?style=for-the-badge&logo=android&logoColor=white" alt="Download APK"></a>
+<a href="https://github.com/4crul/pratama.patcher/blob/53b94899edf4b211831bd33a2a90e04e82ce74bb/release/pratama-parcher.apk"><img src="https://img.shields.io/badge/DOWNLOAD-APK-2ea44f?style=for-the-badge&logo=android&logoColor=white" alt="Download APK"></a>
 &nbsp;
 <a href="https://youtube.com/@fourcrul"><img src="https://img.shields.io/badge/SUBSCRIBE-YOUTUBE-FF0000?style=for-the-badge&logo=youtube&logoColor=white" alt="Subscribe on YouTube @fourcrul"></a>
 
