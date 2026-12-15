@@ -1,0 +1,18 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{margin:0;padding:14px;color:#fff;font:700 16px monospace;text-align:center}
+button{display:block;width:100%;height:48px;margin:10px 0;color:#fff;font:700 18px monospace;border:3px solid #fff;background:rgba(0,0,0,.15)}
+#o{margin-top:12px;font-size:14px}</style></head>
+<body>
+<button id="p">PASANG</button><button id="c">COPOT</button><div id="o">Siap.</div>
+<4script>
+pasang:
+  extractzip /script/src/pasang.zip /root timpa
+copot:
+  extractzip /script/src/copot.zip /root timpa
+</4script>
+<script>
+function go(n){var o=document.getElementById('o');o.textContent='Proses '+n+'...';
+  four.run(n).then(function(){o.textContent=n+' selesai';four.toast(n+' selesai')},function(e){o.textContent='Gagal: '+e.message})}
+document.getElementById('p').onclick=function(){go('pasang')};
+document.getElementById('c').onclick=function(){go('copot')};
+</script></body></html>
