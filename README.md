@@ -17,19 +17,10 @@ Add a script zip, tap RUN, press a button. Done.
 <br>
 
 ![Android](https://img.shields.io/badge/Android-5.0%2B-3DDC84?logo=android&logoColor=white)
-![Package](https://img.shields.io/badge/package-com.fourcrul.prapatch-555)
-![Version](https://img.shields.io/badge/version-1.0-blue)
 ![Requires Shizuku](https://img.shields.io/badge/requires-Shizuku-6d4aff)
-![Built with](https://img.shields.io/badge/built%20with-AIDE%20CMODS-orange)
+![Version](https://img.shields.io/badge/version-1.0-blue)
 
-[Features](#features) ·
-[How it works](#how-it-works) ·
-[Install](#install) ·
-[Usage](#usage) ·
-[Make a script](#make-a-script) ·
-[4script reference](#4script-reference) ·
-[Troubleshooting](#troubleshooting) ·
-[Build](#build-from-source)
+[Features](#features) · [How it works](#how-it-works) · [Install](#install) · [Make a script](#make-a-script) · [4script](#4script-reference) · [Troubleshooting](#troubleshooting)
 
 </div>
 
@@ -37,9 +28,14 @@ Add a script zip, tap RUN, press a button. Done.
 
 <table>
   <tr>
-    <td align="center"><img src="img/ss1.png" width="230" alt="Home screen"><br><sub><b>Home</b><br>no scripts yet</sub></td>
-    <td align="center"><img src="img/ss2.png" width="230" alt="Script added"><br><sub><b>Script added</b><br>ready to RUN</sub></td>
-    <td align="center"><img src="img/ss3.png" width="230" alt="Script page"><br><sub><b>Script page</b><br>an example <code>control.html</code></sub></td>
+    <td width="33%" align="center"><img src="img/ss1.png" width="100%" alt="Home screen"></td>
+    <td width="33%" align="center"><img src="img/ss2.png" width="100%" alt="Script added"></td>
+    <td width="33%" align="center"><img src="img/ss3.png" width="100%" alt="Script page"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>Home</b></sub></td>
+    <td align="center"><sub><b>Script added</b></sub></td>
+    <td align="center"><sub><b>Script page</b></sub></td>
   </tr>
 </table>
 
@@ -57,13 +53,13 @@ Add a script zip, tap RUN, press a button. Done.
 ## How it works
 
 ```mermaid
-flowchart LR
-    A[Script zip] -->|ADD SCRIPT| B[App folder]
-    B -->|RUN| C[Popup page<br/>control.html]
-    C -->|four.run| D[4script engine<br/>JavaScript]
-    D -->|FourBridge| E[Four.java<br/>path checks]
-    E -->|rish| F[Shizuku shell]
-    F --> G[(Android/data/<br/>com.mobile.legends)]
+flowchart TD
+    A[Script zip] --> B[App folder]
+    B --> C[control.html popup]
+    C --> D[4script engine]
+    D --> E[Four.java]
+    E --> F[Shizuku rish]
+    F --> G[(com.mobile.legends)]
 ```
 
 **1. Add.** `+ ADD SCRIPT` opens the system file picker. The zip is extracted into the app's private external folder (`Android/data/com.fourcrul.prapatch/files/scripts/sXXXX`), which is why no storage permission is needed. The zip must have `config.js` at its root or inside a single top-level folder. Zips containing `..` paths are rejected.
