@@ -62,7 +62,7 @@ Pratama Patcher lets script authors distribute Mobile Legends modifications (tex
 
 **Steps**
 
-1. Download the APK from [`Release/`](Release) and install it.
+1. Download the APK from [`release/`](release) and install it.
 2. Start Shizuku.
 3. Open Pratama Patcher and allow it in Shizuku when asked.
 
@@ -87,15 +87,15 @@ flowchart TD
     A[Script zip] --> B[App folder]
     B --> C[popup]
     C --> D[4script engine]
-    D --> E[Four.java]
+    D --> E[Command executor]
     E --> F[Shizuku rish]
     F --> G[(com.mobile.legends)]
 ```
 
 1. **Add.** The zip is extracted into the app's private external folder (`Android/data/com.fourcrul.prapatch/files/scripts/sXXXX`). It must contain `config.js` at its root or inside a single top-level folder. Zips with `..` paths are rejected.
 2. **Run.** A popup opens with the script's icon, name and author, and loads `control.html` in an iframe. The page is served from a virtual host, `https://sXXXX.script.local`. Requests to any other host are answered with a 403.
-3. **Inject.** Before the page is shown, the app extracts every `<4script>...</4script>` block from the HTML and injects the three engine files from `assets/function/` (`system.crul`, `connection.crul`, `4script.crul`). The page then has a global `four` object.
-4. **Execute.** A button calls `four.run('blockname')`. The engine runs the block's lines one by one. Each line goes through `FourBridge` to `Four.java`, which validates the paths (only `/root` and `/script` are accepted) and runs the real command through the shell. The result returns as JSON and resolves a JavaScript Promise.
+3. **Inject.** Before the page is shown, the app extracts every `<4script>...</4script>` block from the HTML and injects the built-in 4script engine. The page then has a global `four` object.
+4. **Execute.** A button calls `four.run('blockname')`. The engine runs the block's lines one by one. Each line is sent to the app's command executor, which validates the paths (only `/root` and `/script` are accepted) and runs the real command through the shell. The result returns as JSON and resolves a JavaScript Promise.
 5. **Shell.** On launch the app copies `rish` and `rish_shizuku.dex` from its assets and starts them as one long-lived shell session. It then runs `id -u`: a result of `2000` (shell) or `0` (root) means **Rish: Ready**. The check times out after 12 seconds.
 
 ## Writing scripts
@@ -347,7 +347,7 @@ Shizuku isn't running, or Pratama Patcher hasn't been allowed in Shizuku. Start 
 <details>
 <summary><b>System shows "Not Ready"</b></summary>
 
-One of the engine files in `assets/function/` (`system.crul`, `connection.crul`, `4script.crul`) is missing, or its first-line marker (`/*crul:system*/`, `/*crul:connection*/`, `/*crul:4script*/`) was changed. Rebuild with the original files.
+The app's built-in engine failed to load. Uninstall the app and install the latest APK again from the download button above.
 
 </details>
 
@@ -386,40 +386,23 @@ If the previous run crashed, the next launch shows the stack trace instead of th
 
 </details>
 
-## Project structure
+## Repository contents
 
 ```
 .
 ├── Example/               example script (config.js, control.html, src/)
-├── Release/               ready-to-install APK
-├── img/                   icon and screenshots used in this README
-└── source/                AIDE project
-    └── app/src/main/
-        ├── java/com/fourcrul/prapatch/
-        │   ├── MainActivity.java   WebView, local server, JS bridge
-        │   ├── Four.java           4script command executor
-        │   ├── Rish.java           Shizuku shell session
-        │   ├── Store.java          script storage
-        │   └── Ui.java             UI markup (kept inside Java)
-        └── assets/
-            ├── function/           system.crul, connection.crul, 4script.crul
-            ├── shizuku/            rish and rish_shizuku.dex
-            └── img/                background and icons
+├── release/               ready-to-install APK
+└── img/                   icon and screenshots used in this README
 ```
 
-## Build from source
-
-Built with **AIDE CMODS** (project type: App Compat), no external dependencies.
+## App info
 
 | | |
 | --- | --- |
 | Package | `com.fourcrul.prapatch` |
-| compileSdk / targetSdk | 29 |
-| minSdk | 21 |
-| Build tools | 29.0.3 |
-| Version | 1.0 (versionCode 1) |
-
-Open the `source/` folder in AIDE and build as usual.
+| Version | 1.0 |
+| Min Android | 5.0 (API 21) |
+| Target SDK | 29 |
 
 ## Credits
 
