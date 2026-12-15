@@ -85,7 +85,7 @@ The gear icon opens Settings, which shows the app version and a link to the YouT
 ```mermaid
 flowchart TD
     A[Script zip] --> B[App folder]
-    B --> C[control.html popup]
+    B --> C[popup]
     C --> D[4script engine]
     D --> E[Four.java]
     E --> F[Shizuku rish]
