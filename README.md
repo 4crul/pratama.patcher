@@ -1,15 +1,15 @@
 <div align="center">
 
-<img src="img/icon.jpg" width="128" alt="Pratama Patcher icon">
+<img src="img/icon.jpg" width="120" alt="Pratama Patcher icon">
 
-# PRATAMA PATCHER
+# Pratama Patcher
 
-**Install Mobile Legends scripts without storage permission, powered by Shizuku.**<br>
-Add a script, tap RUN, press a button. Done.
+**A sandboxed script installer for Mobile Legends, powered by Shizuku.**<br>
+No storage permission. No root required. Add a script, tap **RUN**, done.
 
 <br>
 
-<a href=""><img src="https://img.shields.io/badge/DOWNLOAD-APK-2ea44f?style=for-the-badge&logo=android&logoColor=white" alt="Download APK"></a>
+<a href="Release/pratama-parcher.apk"><img src="https://img.shields.io/badge/DOWNLOAD-APK-2ea44f?style=for-the-badge&logo=android&logoColor=white" alt="Download APK"></a>
 &nbsp;
 <a href="https://youtube.com/@fourcrul"><img src="https://img.shields.io/badge/SUBSCRIBE-YOUTUBE-FF0000?style=for-the-badge&logo=youtube&logoColor=white" alt="Subscribe on YouTube @fourcrul"></a>
 
@@ -18,8 +18,9 @@ Add a script, tap RUN, press a button. Done.
 ![Android](https://img.shields.io/badge/Android-5.0%2B-3DDC84?logo=android&logoColor=white)
 ![Requires Shizuku](https://img.shields.io/badge/requires-Shizuku-6d4aff)
 ![Version](https://img.shields.io/badge/version-1.0-blue)
+![Package](https://img.shields.io/badge/package-com.fourcrul.prapatch-lightgrey)
 
-[Features](#features) · [How it works](#how-it-works) · [Install](#install) · [Make a script](#make-a-script) · [4script](#4script-reference) · [Troubleshooting](#troubleshooting)
+[Overview](#overview) · [Installation](#installation) · [Usage](#usage) · [Architecture](#architecture) · [Writing scripts](#writing-scripts) · [4script reference](#4script-reference) · [Security](#security-model) · [Troubleshooting](#troubleshooting)
 
 </div>
 
@@ -38,18 +39,48 @@ Add a script, tap RUN, press a button. Done.
   </tr>
 </table>
 
-## Features
+## Overview
+
+Pratama Patcher lets script authors distribute Mobile Legends modifications (texture packs, config tweaks, and similar) as a single zip file. Users add the zip, press RUN, and use the page the author built. The app takes care of everything in between: safe extraction, a locked-down web view, and file operations through a Shizuku shell.
 
 | | |
 | --- | --- |
-| **No storage permission** | Scripts are added through the system file picker and kept in the app's own folder. |
-| **Runs through Shizuku** | Commands go through a persistent `rish` shell, so Android's `Android/data` lock doesn't get in the way. |
-| **Scripts are plain web pages** | Each script ships its own HTML, CSS, JS and images. The author decides what the page looks like and how many buttons it has. |
-| **4script** | A tiny scripting language with 16 file commands (copy, move, edit, extract zip, make zip, search...). |
-| **Sandboxed** | Scripts can only touch the Mobile Legends data folder and their own folder. Script pages have no internet access. |
-| **Manage in-app** | Add, run and delete scripts from the home screen. Delete asks for a second tap. |
+| **No storage permission** | Scripts are added through the system file picker and stored in the app's own folder. |
+| **Shizuku-powered** | Commands run through a persistent `rish` shell, so Android's `Android/data` restriction doesn't get in the way. |
+| **Scripts are web pages** | Each script ships its own HTML, CSS, JS and images. The author decides the layout and the number of buttons. |
+| **4script** | A small scripting language with 16 file commands: copy, move, edit, extract zip, make zip, search and more. |
+| **Sandboxed** | Scripts can only reach the Mobile Legends data folder and their own folder. Script pages have no internet access. |
+| **Simple management** | Add, run and delete scripts from the home screen. Delete needs a second tap to confirm. |
 
-## How it works
+## Installation
+
+**Requirements**
+
+- Android 5.0 (API 21) or newer
+- [Shizuku](https://shizuku.rikka.app) installed and **running** (via wireless debugging or root)
+- Mobile Legends installed. The target path is fixed to `com.mobile.legends`
+
+**Steps**
+
+1. Download the APK from [`Release/`](Release) and install it.
+2. Start Shizuku.
+3. Open Pratama Patcher and allow it in Shizuku when asked.
+
+## Usage
+
+1. Check the status panel on the home screen. **`Rish: Ready`** means you're good to go. If it shows `Not Ready (tap)`, start Shizuku and tap the panel to re-check. Returning from the Shizuku app re-checks automatically.
+2. Tap **+ ADD SCRIPT** and pick a script zip.
+3. Tap **RUN** on the script you want.
+4. Use the buttons on the script's page.
+
+To remove a script, tap **HAPUS**. The button changes to `YAKIN?`. Tap it again within 3 seconds to confirm.
+
+The gear icon opens Settings, which shows the app version and a link to the YouTube channel.
+
+> [!WARNING]
+> Deleting a script only removes it from the app. Files it already placed in the game folder stay there. Run the script's restore action first if it has one.
+
+## Architecture
 
 ```mermaid
 flowchart TD
@@ -61,48 +92,13 @@ flowchart TD
     F --> G[(com.mobile.legends)]
 ```
 
-**1. Add.** `+ ADD SCRIPT` opens the system file picker. The zip is extracted into the app's private external folder (`Android/data/com.fourcrul.prapatch/files/scripts/sXXXX`), which is why no storage permission is needed. The zip must have `config.js` at its root or inside a single top-level folder. Zips containing `..` paths are rejected.
+1. **Add.** The zip is extracted into the app's private external folder (`Android/data/com.fourcrul.prapatch/files/scripts/sXXXX`). It must contain `config.js` at its root or inside a single top-level folder. Zips with `..` paths are rejected.
+2. **Run.** A popup opens with the script's icon, name and author, and loads `control.html` in an iframe. The page is served from a virtual host, `https://sXXXX.script.local`. Requests to any other host are answered with a 403.
+3. **Inject.** Before the page is shown, the app extracts every `<4script>...</4script>` block from the HTML and injects the three engine files from `assets/function/` (`system.crul`, `connection.crul`, `4script.crul`). The page then has a global `four` object.
+4. **Execute.** A button calls `four.run('blockname')`. The engine runs the block's lines one by one. Each line goes through `FourBridge` to `Four.java`, which validates the paths (only `/root` and `/script` are accepted) and runs the real command through the shell. The result returns as JSON and resolves a JavaScript Promise.
+5. **Shell.** On launch the app copies `rish` and `rish_shizuku.dex` from its assets and starts them as one long-lived shell session. It then runs `id -u`: a result of `2000` (shell) or `0` (root) means **Rish: Ready**. The check times out after 12 seconds.
 
-**2. Run.** RUN opens a popup showing the script's icon, name and author, with its `control.html` loaded inside an iframe. The page is served from a fake local host, `https://sXXXX.script.local`. Every request to any other host is blocked with a 403, so a script page can't reach the internet or other apps' files.
-
-**3. Inject.** Before the page is shown, the app pulls the contents of every `<4script>...</4script>` tag out of the HTML, and injects the three engine files from `assets/function/` (`system.crul`, `connection.crul`, `4script.crul`) in front of the page. From that point the page has a global `four` object.
-
-**4. Execute.** A button calls `four.run('blockname')`. The engine runs the block's lines one by one. Each line goes through `FourBridge` to `Four.java`, which validates the paths (only `/root` and `/script` are allowed) and then runs the real command through the shell. The result comes back as JSON and resolves a JavaScript Promise.
-
-**5. Rish.** On launch the app copies `rish` and `rish_shizuku.dex` from its assets, starts them as one long-lived shell session, and tests it with `id -u`. A result of `2000` (shell) or `0` (root) means **Rish: Ready**. The check times out after 12 seconds.
-
-> [!NOTE]
-> The manifest declares the `INTERNET` permission because the connection to Shizuku needs it. Script pages stay locked down regardless, see step 2.
-
-## Install
-
-**Requirements**
-
-- Android 5.0 (API 21) or newer
-- [Shizuku](https://shizuku.rikka.app) installed and **running** (wireless debugging or root)
-- Mobile Legends installed. The target path is hardcoded to `com.mobile.legends`
-
-**Steps**
-
-1. Download the APK with the **DOWNLOAD** button above and install it.
-2. Start Shizuku.
-3. Open Pratama Patcher and allow it in Shizuku when asked.
-
-## Usage
-
-1. Check the status box at the top. `Rish: Ready` means you're good. If it says `Not Ready (tap)`, start Shizuku and tap the box to check again. Coming back from the Shizuku app re-checks automatically.
-2. Tap `+ ADD SCRIPT` and pick a script zip.
-3. Tap **RUN** on the script you want.
-4. Use the buttons on the script's page.
-
-To remove a script, tap **HAPUS**. The button turns into `YAKIN?`, tap it again within 3 seconds.
-
-> [!WARNING]
-> Deleting a script only removes it from the app. Files it already put into the game folder stay there. Run its restore action first if the script has one.
-
-The gear icon opens settings: app version, the GitHub repo and the YouTube channel.
-
-## Make a script
+## Writing scripts
 
 A script is a zip. This is the layout of the bundled example in [`Example/`](Example):
 
@@ -129,26 +125,23 @@ icon=/src/aang.png
 control=/control.html
 ```
 
-| Key | What it does | Default |
+| Key | Description | Default |
 | --- | --- | --- |
 | `scname` | Name shown in the list and in the popup | folder name (`sXXXX`) |
 | `scauthor` | Author name | empty |
 | `icon` | Path of the icon inside the zip | built-in icon |
 | `control` | Path of the control page | `/control.html` |
 
-> [!NOTE]
-> `Example/config.js` also has `srcpath=/src`. App version 1.0 doesn't read that key, so you can drop it.
-
 ### control.html
 
-This is the page in the third screenshot above. It is **just a web page**. Nothing forces you to have an install button and an uninstall button: put as many buttons as you want, show photos, add text, build your own layout. Whatever you can do with HTML, CSS and JavaScript works, as long as everything is bundled inside the zip (no CDN, no remote fonts, the page can't reach the internet).
+This is the page shown in the third screenshot. It is **a regular web page**. There's no required layout: use as many buttons as you like, show images, add text, build your own design. Anything HTML, CSS and JavaScript can do works, as long as every asset is bundled in the zip (no CDN, no remote fonts, no network).
 
-You do two things:
+You only need to do two things:
 
 1. Write 4script blocks inside a `<4script>` tag.
 2. Call a block from JavaScript with `four.run('block-name')`.
 
-Images, CSS and JS files from your zip are served as normal files, so `<img src="/src/photo.png">` and `<script src="/app.js">` just work.
+Images, CSS and JS files from your zip are served as normal files, so `<img src="/src/photo.png">` and `<script src="/app.js">` work as expected.
 
 <details>
 <summary><b>Example 1: the bundled page (2 buttons)</b></summary>
@@ -183,14 +176,14 @@ document.getElementById('c').onclick=function(){go('copot')};
 </script></body></html>
 ```
 
-When PASANG is pressed, `extractzip /script/src/pasang.zip /root timpa` extracts the zip that ships inside the script into `/root`, which is `Android/data/com.mobile.legends`. The zip contains `files/dragon2017/assets/Scenes/android/...`, so the extracted file lands exactly in the game's folder and overwrites the old one. COPOT does the opposite with `copot.zip`.
+When PASANG is pressed, `extractzip /script/src/pasang.zip /root timpa` extracts the zip bundled in the script into `/root`, which is `Android/data/com.mobile.legends`. The zip contains `files/dragon2017/assets/Scenes/android/...`, so the file lands exactly in the game's folder and overwrites the old one. COPOT does the reverse with `copot.zip`.
 
-The trick to making scripts: **build the zip so its folder structure matches the folder you want to overwrite inside `/root`.**
+> **Tip:** build the zip so its folder structure matches the folder you want to overwrite inside `/root`.
 
 </details>
 
 <details>
-<summary><b>Example 2: a page with more buttons and a photo</b></summary>
+<summary><b>Example 2: more buttons and an image</b></summary>
 
 ```html
 <!doctype html><html><head><meta charset="utf-8">
@@ -234,7 +227,7 @@ document.querySelectorAll('[data-run]').forEach(function (b) {
 </script></body></html>
 ```
 
-Four buttons, one image, one shared handler. Add or remove blocks and buttons as you like.
+Four buttons, one image, one shared handler. Add or remove blocks and buttons freely.
 
 </details>
 
@@ -254,34 +247,33 @@ remove:
   delete /root/files/note.txt
 ```
 
-- **Blocks** are written as `name:` on their own line (letters, digits, `_`, `-`). Lines below belong to that block until the next block starts.
-- Lines that come before any block belong to a block called `main`.
-- **Order.** Steps run one at a time from the top. If one fails, the block stops there and `four.run()` rejects with the error message.
+- **Blocks** are declared as `name:` on their own line (letters, digits, `_`, `-`). Lines below belong to that block until the next one starts. Lines before any block belong to a block named `main`.
+- **Execution order.** Steps run one at a time from the top. If a step fails, the block stops and `four.run()` rejects with the error message.
 - **Comments** are lines starting with `//` or `#`.
 - **Arguments** are separated by spaces. Wrap an argument containing spaces in double quotes. Inside quotes, `\"` is a quote and `\n` is a newline.
-- **`timpa`** (or `overwrite`) at the end of a line allows overwriting what already exists. Without it, commands that write to an existing path fail with `sudah ada (pakai timpa)`. `extractzip` is the exception: without `timpa` it skips files that already exist instead of failing.
-- Command names are case-insensitive. Paths and file names are not.
+- **`timpa`** (or `overwrite`) at the end of a line allows overwriting existing files. Without it, commands that write to an existing path fail with `sudah ada (pakai timpa)`. `extractzip` is the exception: without `timpa` it skips existing files instead of failing.
+- Command names are case-insensitive. Paths and file names are case-sensitive.
 
 ### Commands
 
 Every `PATH`, `SRC` and `DST` must start with `/root` or `/script`.
 
-| Command | Usage | What it does |
+| Command | Usage | Description |
 | --- | --- | --- |
 | `copy` | `copy SRC DST [timpa]` | Copy a file or folder (recursive). If `DST` ends with `/`, the item is placed inside that folder. |
-| `move` | `move SRC DST [timpa]` | Move. `DST` works like in `copy`. |
-| `edit` | `edit FILE FIND REPLACE` | Replace every occurrence of `FIND` in a text file. Fails if `FIND` isn't in the file. |
-| `delete` | `delete PATH` | Delete a file or a folder with its contents. |
+| `move` | `move SRC DST [timpa]` | Move. `DST` behaves like in `copy`. |
+| `edit` | `edit FILE FIND REPLACE` | Replace every occurrence of `FIND` in a text file. Fails if `FIND` isn't found. |
+| `delete` | `delete PATH` | Delete a file, or a folder with its contents. |
 | `addfile` | `addfile PATH [TEXT] [timpa]` | Create a file, optionally with content. Parent folders are created. |
-| `adddir` | `adddir PATH` | Create a folder (and its parents). |
+| `adddir` | `adddir PATH` | Create a folder and its parents. |
 | `cat` | `cat PATH` | Read a text file. |
 | `extractzip` | `extractzip ZIP DSTDIR [timpa]` | Extract a zip. Zips containing `../` are rejected. |
 | `makezip` | `makezip DESTZIP SRC... [timpa]` | Pack one or more sources into a zip. |
-| `rename` | `rename PATH NEWNAME [timpa]` | Rename. `NEWNAME` is a name only, no `/`. |
+| `rename` | `rename PATH NEWNAME [timpa]` | Rename. `NEWNAME` is a name only, without `/`. |
 | `list` | `list PATH` | List a folder. Folder names end with `/`. |
 | `info` | `info PATH` | File info as JSON: `name`, `type` (`file`/`dir`), `size`, `mtime`. |
 | `exists` | `exists PATH` | `true` or `false`. |
-| `search` | `search NAME [DIR]` | Find files/folders by name (case-insensitive, max 200 results). Searches `/root` if `DIR` is omitted. |
+| `search` | `search NAME [DIR]` | Find files and folders by name (case-insensitive, max 200 results). Searches `/root` if `DIR` is omitted. |
 | `getfile` | `getfile PATH` | File contents as base64 (max 20 MB). |
 | `getdir` | `getdir PATH` | All files in a folder as JSON `{ "relative/path": "base64" }` (folder max 20 MB). |
 
@@ -303,7 +295,7 @@ four.script             // "/script"
 four.version            // "1.0"
 ```
 
-Every command from the table is also a function that returns a Promise, with the same arguments as in 4script:
+Every command in the table is also a function returning a Promise, with the same arguments as in 4script:
 
 ```js
 four.exists('/root/backup/file.bin').then(function (found) {
@@ -321,32 +313,41 @@ four.info('/root/files').then(function (i) {
 four.copy('/script/src/a.png', '/root/files/', 'timpa');
 ```
 
-Result types: `list` and `search` give an array of strings, `info` and `getdir` give an object, `exists` gives a boolean, everything else gives a string.
+Result types: `list` and `search` return an array of strings, `info` and `getdir` return an object, `exists` returns a boolean, and everything else returns a string.
 
-### Path rules and limits
+### Paths and limits
 
-- There are only two entry points: **`/root`** = `/storage/emulated/0/Android/data/com.mobile.legends`, and **`/script`** = the script's own folder. Any other path is rejected.
-- `..` in a path is rejected.
+| Alias | Resolves to |
+| --- | --- |
+| `/root` | `/storage/emulated/0/Android/data/com.mobile.legends` |
+| `/script` | The script's own folder |
+
+- Any other path is rejected, and so is any path containing `..`.
 - The `/root` and `/script` folders themselves can't be deleted, moved, renamed or overwritten. Their contents can.
-- Script pages can't open the internet. Every host except `app.local` and `*.script.local` is blocked.
-- Scripts only reach the Mobile Legends data folder and their own folder, nothing else on the device.
+
+## Security model
+
+- **Two entry points only.** Scripts can reach `/root` and `/script`, nothing else on the device.
+- **No network for script pages.** Every host except `app.local` and `*.script.local` is blocked with a 403.
+- **Safe extraction.** Zips with `..` path entries are rejected, both when adding a script and in `extractzip`.
+- **`INTERNET` permission.** The manifest declares it because the connection to Shizuku requires it. Script pages stay offline regardless.
 
 > [!CAUTION]
-> Scripts modify game files. Use them at your own risk. Pratama Patcher is only the bridge, the content of a script is the responsibility of whoever made it.
+> Scripts modify game files. Use them at your own risk. Pratama Patcher is only the bridge. The content of a script is the responsibility of whoever made it.
 
 ## Troubleshooting
 
 <details>
-<summary><b>Rish says "Not Ready (tap)"</b></summary>
+<summary><b>Rish shows "Not Ready (tap)"</b></summary>
 
-Shizuku isn't running, or Pratama Patcher hasn't been allowed in Shizuku. Start Shizuku, grant the permission, then tap the status box (or just come back to the app) to check again.
+Shizuku isn't running, or Pratama Patcher hasn't been allowed in Shizuku. Start Shizuku, grant the permission, then tap the status panel (or just return to the app) to re-check.
 
 </details>
 
 <details>
-<summary><b>System says "Not Ready"</b></summary>
+<summary><b>System shows "Not Ready"</b></summary>
 
-One of the engine files in `assets/function/` (`system.crul`, `connection.crul`, `4script.crul`) is missing or its first-line marker (`/*crul:system*/`, `/*crul:connection*/`, `/*crul:4script*/`) was changed. Rebuild with the original files.
+One of the engine files in `assets/function/` (`system.crul`, `connection.crul`, `4script.crul`) is missing, or its first-line marker (`/*crul:system*/`, `/*crul:connection*/`, `/*crul:4script*/`) was changed. Rebuild with the original files.
 
 </details>
 
@@ -367,7 +368,7 @@ The target already exists. Add `timpa` at the end of the line.
 <details>
 <summary><b>"teks tidak ketemu"</b></summary>
 
-`edit` couldn't find the text you asked it to replace. Check the exact spelling, spaces and line breaks.
+`edit` couldn't find the text to replace. Check the exact spelling, spaces and line breaks.
 
 </details>
 
@@ -381,7 +382,7 @@ Every path in 4script must start with `/root` or `/script`. Absolute device path
 <details>
 <summary><b>The app shows a crash report on launch</b></summary>
 
-If the previous run crashed, the next launch shows the stack trace instead of the home screen. Take a screenshot of it, then open the app again to get back to normal.
+If the previous run crashed, the next launch shows the stack trace instead of the home screen. Take a screenshot of it, then reopen the app to return to normal.
 
 </details>
 
@@ -399,7 +400,7 @@ If the previous run crashed, the next launch shows the stack trace instead of th
         │   ├── Four.java           4script command executor
         │   ├── Rish.java           Shizuku shell session
         │   ├── Store.java          script storage
-        │   └── Ui.java             HTML of the UI (kept inside Java)
+        │   └── Ui.java             UI markup (kept inside Java)
         └── assets/
             ├── function/           system.crul, connection.crul, 4script.crul
             ├── shizuku/            rish and rish_shizuku.dex
@@ -408,7 +409,7 @@ If the previous run crashed, the next launch shows the stack trace instead of th
 
 ## Build from source
 
-Built with **AIDE CMODS**, project type App Compat, no extra dependencies.
+Built with **AIDE CMODS** (project type: App Compat), no external dependencies.
 
 | | |
 | --- | --- |
@@ -416,6 +417,7 @@ Built with **AIDE CMODS**, project type App Compat, no extra dependencies.
 | compileSdk / targetSdk | 29 |
 | minSdk | 21 |
 | Build tools | 29.0.3 |
+| Version | 1.0 (versionCode 1) |
 
 Open the `source/` folder in AIDE and build as usual.
 
@@ -424,15 +426,13 @@ Open the `source/` folder in AIDE and build as usual.
 | | |
 | --- | --- |
 | **Fourcrul** | Concept, scheme, prompts |
-| **Claude AI** | Coding all code |
+| **Claude AI** | Coding |
 
 <br>
 
 <div align="center">
 
 <a href="https://youtube.com/@fourcrul"><img src="https://img.shields.io/badge/SUBSCRIBE-YOUTUBE-FF0000?style=for-the-badge&logo=youtube&logoColor=white" alt="Subscribe on YouTube @fourcrul"></a>
-
-[GitHub](https://github.com/4crul) · [YouTube](https://youtube.com/@fourcrul)
 
 **Made By Fourcrul**
 
