@@ -11,7 +11,7 @@ No storage permission. No root required. Add a script, tap **RUN**, done.
 
 <a href="https://github.com/4crul/pratama.patcher/raw/refs/heads/main/release/pratama-patcher.apk"><img src="https://img.shields.io/badge/DOWNLOAD-APK-2ea44f?style=for-the-badge&logo=android&logoColor=white" alt="Download APK"></a>
 &nbsp;
-<a href="https://youtube.com/@fourcrul"><img src="https://img.shields.io/badge/SUBSCRIBE-YOUTUBE-FF0000?style=for-the-badge&logo=youtube&logoColor=white" alt="Subscribe on YouTube @fourcrul"></a>
+<a href="https://youtube.com/@fourcrul"><img src="https://img.shields.io/badge/TUTORIAL-NYA-FF0000?style=for-the-badge&logo=youtube&logoColor=white" alt="Subscribe on YouTube @fourcrul"></a>
 
 <br>
 
