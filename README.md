@@ -4,7 +4,7 @@
 
 # Pratama Patcher
 
-**A sandboxed script installer for Mobile Legends, powered by Shizuku.**<br>
+**A script installer for Mobile Legends, powered by Shizuku.**<br>
 No storage permission. No root required. Add a script, tap **RUN**, done.
 
 <br>
@@ -41,7 +41,7 @@ No storage permission. No root required. Add a script, tap **RUN**, done.
 
 ## Overview
 
-Pratama Patcher lets script authors distribute Mobile Legends modifications (texture packs, config tweaks, and similar) as a single zip file. Users add the zip, press RUN, and use the page the author built. The app takes care of everything in between: safe extraction, a locked-down web view, and file operations through a Shizuku shell.
+Pratama Patcher lets script authors distribute Mobile Legends modifications (texture packs, config tweaks, and similar) as a single zip file. Users add the zip, press RUN, and use the page the author built. The app takes care of everything in between: safe extraction, a controlled web view, and file operations through a Shizuku shell.
 
 | | |
 | --- | --- |
@@ -49,7 +49,9 @@ Pratama Patcher lets script authors distribute Mobile Legends modifications (tex
 | **Shizuku-powered** | Commands run through a persistent `rish` shell, so Android's `Android/data` restriction doesn't get in the way. |
 | **Scripts are web pages** | Each script ships its own HTML, CSS, JS and images. The author decides the layout and the number of buttons. |
 | **4script** | A small scripting language with 16 file commands: copy, move, edit, extract zip, make zip, search and more. |
-| **Sandboxed** | Scripts can only reach the Mobile Legends data folder and their own folder. Script pages have no internet access. |
+| **Limited file access** | File commands only reach the Mobile Legends data folder and the script's own folder. |
+| **Online scripts** | Script pages can send `http` and `https` requests, with `fetch()` or `four.http()`. |
+| **Fullscreen** | Portrait and landscape, a full-screen background, and system bars that stay hidden until you swipe from an edge. |
 | **Simple management** | Add, run and delete scripts from the home screen. Delete needs a second tap to confirm. |
 
 ## Installation
@@ -68,12 +70,12 @@ Pratama Patcher lets script authors distribute Mobile Legends modifications (tex
 
 ## Usage
 
-1. Check the status panel on the home screen. **`Rish: Ready`** means you're good to go. If it shows `Not Ready (tap)`, start Shizuku and tap the panel to re-check. Returning from the Shizuku app re-checks automatically.
-2. Tap **+ ADD SCRIPT** and pick a script zip.
-3. Tap **RUN** on the script you want.
+1. Check the status panel on the home screen. **`Rish: Ready`** means you're good to go. If it shows `Not ready, tap`, start Shizuku and tap the panel to re-check. Returning from the Shizuku app re-checks automatically.
+2. Tap **Tambah script** and pick a script zip.
+3. Tap **Run** on the script you want.
 4. Use the buttons on the script's page.
 
-To remove a script, tap **HAPUS**. The button changes to `YAKIN?`. Tap it again within 3 seconds to confirm.
+To remove a script, tap **Hapus**. The button changes to `Yakin?`. Tap it again within 3 seconds to confirm.
 
 The gear icon opens Settings, which shows the app version and a link to the YouTube channel.
 
@@ -93,7 +95,7 @@ flowchart TD
 ```
 
 1. **Add.** The zip is extracted into the app's private external folder (`Android/data/com.fourcrul.prapatch/files/scripts/sXXXX`). It must contain `config.js` at its root or inside a single top-level folder. Zips with `..` paths are rejected.
-2. **Run.** A popup opens with the script's icon, name and author, and loads `control.html` in an iframe. The page is served from a virtual host, `https://sXXXX.script.local`. Requests to any other host are answered with a 403.
+2. **Run.** A popup opens with the script's icon, name and author, and loads `control.html` in an iframe. The page is served from a virtual host, `https://sXXXX.script.local`. `http`/`https` requests to other hosts go to the internet, but external web pages can't be opened inside the app.
 3. **Inject.** Before the page is shown, the app extracts every `<4script>...</4script>` block from the HTML and injects the built-in 4script engine. The page then has a global `four` object.
 4. **Execute.** A button calls `four.run('blockname')`. The engine runs the block's lines one by one. Each line is sent to the app's command executor, which validates the paths (only `/root` and `/script` are accepted) and runs the real command through the shell. The result returns as JSON and resolves a JavaScript Promise.
 5. **Shell.** On launch the app copies `rish` and `rish_shizuku.dex` from its assets and starts them as one long-lived shell session. It then runs `id -u`: a result of `2000` (shell) or `0` (root) means **Rish: Ready**. The check times out after 12 seconds.
@@ -134,7 +136,7 @@ control=/control.html
 
 ### control.html
 
-This is the page shown in the third screenshot. It is **a regular web page**. There's no required layout: use as many buttons as you like, show images, add text, build your own design. Anything HTML, CSS and JavaScript can do works, as long as every asset is bundled in the zip (no CDN, no remote fonts, no network).
+This is the page shown in the third screenshot. It is **a regular web page**. There's no required layout: use as many buttons as you like, show images, add text, build your own design. Anything HTML, CSS and JavaScript can do works, including CDN files, remote images and web APIs. Bundle anything that has to work offline.
 
 You only need to do two things:
 
@@ -289,6 +291,7 @@ four.blocks()           // block names, e.g. ['install', 'remove']
 
 four.toast('Hello')     // native Android toast
 four.close()            // close the popup
+four.http(url, options) // http/https request, returns a Promise
 
 four.root               // "/root"
 four.script             // "/script"
@@ -315,6 +318,31 @@ four.copy('/script/src/a.png', '/root/files/', 'timpa');
 
 Result types: `list` and `search` return an array of strings, `info` and `getdir` return an object, `exists` returns a boolean, and everything else returns a string.
 
+### Internet requests
+
+Plain `fetch()` works when the server allows cross-origin (CORS) requests. If it doesn't, use `four.http()`, which sends the request from Java and isn't subject to CORS.
+
+```js
+four.http('https://example.com/api', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ a: 1 })
+}).then(function (r) {
+  // r: { status, headers, body }
+}, function (e) {
+  four.toast(e.message);
+});
+```
+
+| Option | Description | Default |
+| --- | --- | --- |
+| `method` | HTTP method (`PATCH` isn't supported) | `GET` |
+| `headers` | Object of request headers | none |
+| `body` | Request body as a string | none |
+| `base64` | `true` returns the response body as base64, for binary files | `false` |
+
+An HTTP error status such as 404 still resolves, so check `r.status`. Responses are limited to 10 MB. The connect timeout is 15 seconds and the read timeout is 30 seconds.
+
 ### Paths and limits
 
 | Alias | Resolves to |
@@ -327,18 +355,19 @@ Result types: `list` and `search` return an array of strings, `info` and `getdir
 
 ## Security model
 
-- **Two entry points only.** Scripts can reach `/root` and `/script`, nothing else on the device.
-- **No network for script pages.** Every host except `app.local` and `*.script.local` is blocked with a 403.
+- **File access.** File commands can reach `/root` and `/script`, nothing else.
+- **Network access.** Script pages can use the internet, including unencrypted `http`. A script can therefore read files in `/root` and send them to any server.
+- **No external pages.** Web pages from other hosts can't be opened in the app, neither as the main page nor in a frame (so embeds such as YouTube won't load). Remote JavaScript that a script includes does run with the same access as the script.
 - **Safe extraction.** Zips with `..` path entries are rejected, both when adding a script and in `extractzip`.
-- **`INTERNET` permission.** The manifest declares it because the connection to Shizuku requires it. Script pages stay offline regardless.
+- **`INTERNET` permission.** Used for the Shizuku connection and for script requests.
 
 > [!CAUTION]
-> Scripts modify game files. Use them at your own risk. Pratama Patcher is only the bridge. The content of a script is the responsibility of whoever made it.
+> Scripts modify game files and can go online. Only run scripts from authors you trust, and use them at your own risk. Pratama Patcher is only the bridge. The content of a script is the responsibility of whoever made it.
 
 ## Troubleshooting
 
 <details>
-<summary><b>Rish shows "Not Ready (tap)"</b></summary>
+<summary><b>Rish shows "Not ready, tap"</b></summary>
 
 Shizuku isn't running, or Pratama Patcher hasn't been allowed in Shizuku. Start Shizuku, grant the permission, then tap the status panel (or just return to the app) to re-check.
 
